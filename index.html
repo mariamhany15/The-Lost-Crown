@@ -1,0 +1,417 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Lost Crown</title>
+<meta name="claude:search" content="The Lost Crown is a seven-stage treasure hunt game played on an old parchment map. Teams read each clue, use their Bible, and type a six-digit code to open the next station until the crown is revealed. Arabic (Egyptian) interface, treasure map look, also known as an escape-room style quest.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700&family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: night-camp ground, one parchment map beside (or above) a clue scroll.
+   Single committed look: this is a lantern-lit map table, so no light/dark switch. */
+:root {
+  --night: #0f2327;
+  --night-2: #17333a;
+  --parch: #ead9b0;
+  --parch-2: #dcc791;
+  --ink: #36260f;
+  --ink-soft: #6b5632;
+  --gold: #c8932e;
+  --gold-hi: #f0c869;
+  --wax: #9b2d20;
+  --wax-hi: #c4473a;
+  --ok: #4f7a3a;
+  --f-display: "Aref Ruqaa", "Amiri", serif;
+  --f-body: "Cairo", system-ui, sans-serif;
+  --f-latin: "Cinzel", "Times New Roman", serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background:
+    radial-gradient(1200px 600px at 70% -10%, #21474f 0%, transparent 60%),
+    var(--night);
+  color: var(--parch);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.7;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#app { max-width: 1120px; margin: 0 auto; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 3px; }
+
+/* header */
+.top { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 8px 0 20px; }
+.top .kicker { font-family: var(--f-latin); letter-spacing: .28em; font-size: 12px; color: var(--gold); text-transform: uppercase; }
+.top h1 { margin: 0; font-family: var(--f-latin); font-weight: 700; font-size: clamp(34px, 7vw, 62px); line-height: 1.05; letter-spacing: .06em; color: var(--gold-hi); text-shadow: 0 2px 0 #5b3b0c, 0 8px 30px rgba(0,0,0,.45); }
+.top .sub { font-family: var(--f-latin); font-size: clamp(13px, 2.4vw, 17px); letter-spacing: .14em; color: var(--parch-2); }
+.top .oath { max-width: 46ch; margin: 10px 0 0; color: #c9bc98; font-size: 15px; text-wrap: balance; }
+
+/* stage layout */
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+@media (min-width: 900px) { .board { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } .mapwrap { position: sticky; top: 16px; } }
+
+/* map */
+.mapwrap { border-radius: 6px; padding: 10px; background: #0b1a1d; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.map {
+  position: relative; border-radius: 3px; overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255,255,255,.35), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(120,80,20,.35), transparent 45%),
+    radial-gradient(circle at 60% 55%, rgba(120,80,20,.12), transparent 50%),
+    var(--parch);
+  box-shadow: inset 0 0 60px rgba(90,55,10,.55), inset 0 0 6px rgba(60,35,5,.8);
+}
+.map svg { display: block; width: 100%; height: auto; }
+.map .cap { position: absolute; inset: auto 0 8px 0; text-align: center; font-family: var(--f-display); font-size: 17px; color: var(--ink); pointer-events: none; }
+.node { cursor: pointer; outline: none; }
+.node.locked { cursor: not-allowed; }
+.node:focus-visible .ring { stroke: var(--wax); stroke-width: 3; }
+.pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-out infinite; }
+@keyframes pulse { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
+.tracker { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px 2px; font-size: 14px; color: #c9bc98; }
+.tracker b { direction: ltr; unicode-bidi: isolate; font-family: var(--f-latin); color: var(--gold-hi); font-size: 15px; letter-spacing: .08em; }
+.bar { flex: 1; height: 6px; margin-inline: 12px; background: #23424a; border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--gold-hi)); transition: width .6s ease; }
+
+/* scroll panel */
+.scroll {
+  position: relative; color: var(--ink); border-radius: 6px; padding: clamp(20px, 4vw, 34px);
+  background:
+    radial-gradient(circle at 90% 0%, rgba(255,255,255,.4), transparent 45%),
+    linear-gradient(180deg, var(--parch), var(--parch-2));
+  box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 0 40px rgba(90,55,10,.35);
+  min-width: 0;
+}
+.scroll::before, .scroll::after { content: ""; position: absolute; inset-inline: 0; height: 10px; background: repeating-linear-gradient(90deg, #a98445 0 14px, #8a6a32 14px 28px); opacity: .55; }
+.scroll::before { top: 0; border-radius: 6px 6px 0 0; }
+.scroll::after { bottom: 0; border-radius: 0 0 6px 6px; }
+.tag { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--ink-soft); }
+.tag .stg { font-family: var(--f-latin); font-weight: 700; letter-spacing: .14em; font-size: 12px; text-transform: uppercase; color: var(--parch); background: var(--ink); padding: 2px 10px; border-radius: 2px; }
+.state { margin-inline-start: auto; font-weight: 700; font-size: 13px; padding: 1px 10px; border-radius: 99px; border: 1.5px solid currentColor; }
+.state.done { color: var(--ok); } .state.now { color: var(--wax); }
+.scroll h2 { margin: 10px 0 14px; font-family: var(--f-latin); font-weight: 700; font-size: clamp(22px, 3.4vw, 30px); line-height: 1.2; letter-spacing: .03em; color: var(--ink); text-wrap: balance; direction: ltr; text-align: start; }
+html[dir] .scroll h2 { text-align: right; }
+.sec { margin-top: 18px; }
+.sec h3 { margin: 0 0 4px; font-family: var(--f-display); font-weight: 700; font-size: 22px; color: var(--wax); }
+.sec p { margin: 0; max-width: 62ch; text-wrap: pretty; }
+.riddle { margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; direction: ltr; justify-content: flex-end; }
+.riddle span { font-family: var(--f-latin); font-weight: 700; font-size: 22px; padding: 4px 16px; border: 2px dashed var(--ink-soft); border-radius: 4px; background: rgba(255,255,255,.25); }
+.ref { white-space: nowrap; unicode-bidi: isolate; font-weight: 700; border-bottom: 2px solid var(--gold); }
+.hintbtn { margin-top: 14px; background: none; border: 0; color: var(--ink-soft); font-weight: 600; text-decoration: underline dotted; padding: 4px 0; }
+.hint { margin-top: 6px; padding: 8px 12px; background: rgba(155,45,32,.1); border-inline-start: 4px solid var(--wax); }
+
+/* code lock */
+.lock { margin-top: 24px; padding: 18px; border-radius: 6px; background: rgba(54,38,15,.9); color: var(--parch); }
+.lock label { display: block; font-weight: 700; margin-bottom: 10px; }
+.cells { display: flex; gap: clamp(6px, 1.6vw, 10px); direction: ltr; justify-content: center; }
+.cells input {
+  width: clamp(38px, 12vw, 54px); height: clamp(48px, 14vw, 64px); text-align: center; font-family: var(--f-latin); font-weight: 700; font-size: clamp(22px, 6vw, 30px);
+  color: var(--gold-hi); background: #1c1306; border: 2px solid #6b5632; border-radius: 4px; caret-color: var(--gold-hi);
+  padding: 0; min-width: 0;
+}
+.cells input:focus { border-color: var(--gold-hi); outline: none; box-shadow: 0 0 0 3px rgba(240,200,105,.3); }
+.cells.shake { animation: shake .45s; }
+.cells.shake input { border-color: var(--wax-hi); }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+.seal {
+  display: inline-flex; align-items: center; gap: 8px; border: 0; color: #fff; font-weight: 700; font-size: 17px; padding: 10px 26px; border-radius: 99px;
+  background: radial-gradient(circle at 35% 30%, var(--wax-hi), var(--wax) 70%); box-shadow: 0 3px 0 #5e170e, 0 8px 16px rgba(0,0,0,.35);
+}
+.seal:active { transform: translateY(2px); box-shadow: 0 1px 0 #5e170e; }
+.seal.gold { background: radial-gradient(circle at 35% 30%, var(--gold-hi), var(--gold) 70%); color: #2a1b04; box-shadow: 0 3px 0 #7a540f, 0 8px 16px rgba(0,0,0,.35); }
+.msg { min-height: 1.6em; font-weight: 600; color: #ff9d8f; }
+.note { margin: 12px 0 0; font-size: 13px; color: #b9aa83; }
+
+/* reveal */
+.reveal { margin-top: 22px; padding: 16px 18px; border: 2px solid var(--gold); border-radius: 4px; background: rgba(255,255,255,.35); animation: rise .6s ease both; }
+.reveal h3 { margin: 0 0 4px; font-family: var(--f-display); font-size: 22px; color: var(--ok); }
+.reveal p { margin: 0; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* crown */
+.crown { text-align: center; }
+.crown svg { width: min(220px, 60%); height: auto; filter: drop-shadow(0 8px 22px rgba(240,200,105,.55)); animation: rise 1s ease both; }
+.crown h2 { direction: rtl; text-align: center !important; font-family: var(--f-display); font-size: clamp(30px, 6vw, 46px); }
+.chain { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0; font-family: var(--f-display); font-size: 22px; }
+.chain b { padding: 2px 14px; border: 2px solid var(--gold); border-radius: 4px; background: rgba(255,255,255,.35); }
+.crown p { margin-inline: auto; }
+.foot { margin-top: 28px; text-align: center; font-size: 13px; color: #8da2a4; }
+.foot button { background: none; border: 0; color: inherit; text-decoration: underline; padding: 4px 8px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div id="app" dir="rtl" lang="ar">
+  <header class="top">
+    <span class="kicker">خريطة قديمة · سبع محطات</span>
+    <h1>The Lost Crown</h1>
+    <span class="sub">The Search for the Promised King</span>
+    <p class="oath">نبوة قديمة، تاج ضايع، وملك لسه منتظَر. افتحوا الخريطة، حلّوا الدلائل، وادخلوا الكود عشان تفتحوا المحطة اللي بعدها.</p>
+  </header>
+
+  <main class="board">
+    <section class="mapwrap" aria-label="خريطة الكنز">
+      <div class="map">
+        <svg id="mapsvg" viewBox="0 0 400 360" role="group" aria-label="مسار المحطات السبع"></svg>
+        <div class="cap" id="mapcap"></div>
+      </div>
+      <div class="tracker"><span>المحطات المفتوحة</span><div class="bar"><i id="barfill"></i></div><b id="count">0 / 7</b></div>
+    </section>
+    <section class="scroll" id="panel" aria-live="polite"></section>
+  </main>
+
+  <footer class="foot">
+    <button id="reset" type="button">ابدأوا الرحلة من الأول</button>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var HASHES = ["b2563351ef09d03a881ecf6bb4b0e844b9221d110c4dcf8f4c62f69070b04cef","c1ec78d8304393c2082b7aa3f41c1378631a9db5137d66ac3ed6b348d8b98adb","1fa10778db7d485ee9f886237482638b281da50ba1bd97e1d8e4d83d1b242ffe","445ec6763a80fe82a89e2e41599db025270b5d50c149b6700309107924967b67","d5cfddb72d6206019f953c7841fd6918233d611ebf6bd24d48e75d3ec299b62f","5e25701ae1f113938ca173345a236388dea45d946d1c0610b080315334ebc989","7b12e400ad9e5fbb3f0258b912f36e06ba0d705339a1450ed5c8f9bfdee7fd08"];
+
+  var STAGES = [
+    { en: "The Beginning: The Twelve", place: "خيمة يعقوب",
+      story: "الرحلة بتبدأ من خيمة قديمة. يعقوب كبر في السن، وجمع أولاده حواليه عشان يقول لكل واحد كلمة قبل ما يمشي. وسط الكلام ده، كلمة واحدة بتحمل أول خيط في رحلة البحث عن التاج.",
+      clue: "عدّوا أولاد يعقوب: كام ابن كانوا؟ بعد كده افتحوا الكتاب المقدس على <span class='ref'>تكوين 49: 8–9</span> واقرأوا الكلام الموجّه لواحد منهم.",
+      task: "حدّدوا الابن اللي الكلمة موجهة له، واكتشفوا الحيوان اللي اتشبّه بيه ومعنى الرمز ده.",
+      hint: "الابن ده رابع أولاد يعقوب في الترتيب، وأمه ليئة.",
+      reveal: "الابن هو <b>يهوذا</b>، والحيوان هو <b>الأسد</b>. الأسد رمز القوة والحكم. أول خيط: الملك الموعود هييجي من سبط يهوذا." },
+    { en: "The Royal Promise", place: "لوح الأرقام",
+      story: "على جدار المحطة لوح قديم منقوش عليه رقمين من غير تفسير. اللي يفك الشفرة هيعرف أنهي آية فيها الوعد الملكي.",
+      clue: "الناتج الأول هو رقم الأصحاح، والناتج التاني هو رقم الآية. والسفر هو نفس السفر اللي قرأتوه في المحطة الأولى.",
+      riddle: ["7 × 7 = ?", "5 + 5 = ?"],
+      task: "افتحوا الكتاب المقدس على الآية اللي وصلتوا لها واقروها كاملة. إيه اللي مش هيفارق يهوذا؟ وإيه معنى الصولجان؟",
+      hint: "الحساب بيطلع 49 و 10، والسفر هو التكوين.",
+      reveal: "الآية هي <span class='ref'>تكوين 49: 10</span>. الصولجان علامة الحكم، والوعد إنه مش هيفارق يهوذا لحد ما ييجي اللي الحكم يخصه. ده أول إعلان عن الملك القادم." },
+    { en: "The Royal Line", place: "شجرة الملوك",
+      story: "الصولجان اتنقل من جيل لجيل جوه سبط يهوذا. الدليل ده بيتتبع الخط الملكي لحد أول ملك حقيقي من النسل ده.",
+      clue: "اقرأوا <span class='ref'>راعوث 4: 18–22</span> وتتبعوا الأسماء من فارص، ابن يهوذا، لحد آخر اسم في القايمة.",
+      task: "اكتشفوا اسم الملك، واربطوا نسبه بسبط يهوذا.",
+      hint: "كان راعي غنم في بيت لحم قبل ما يتمسح ملك.",
+      reveal: "الاسم هو <b>داود</b>. الخط الملكي وصل من يهوذا لحد داود. دلوقتي الوعد بقى له اسم ونسب، لكن فيه وعد أكبر من مُلك داود نفسه." },
+    { en: "The Promise to David", place: "بيت داود",
+      story: "اكتشفتوا إن داود هو الملك المرتبط بنسب يهوذا. بس الدليل ده بيقول إن فيه وعد أكبر من مُلك داود نفسه.",
+      clue: "اقرأوا <span class='ref'>2 صموئيل 7: 12–16</span> بتركيز. الله بيتكلم مع داود عن نسله وعن عرشه. إيه بالظبط اللي وعده بيه؟",
+      task: "اقرأوا النص وجاوبوا: إيه الوعد اللي أعطاه الله لداود بخصوص نسله وملكه؟",
+      hint: "ركّزوا على الكلمات: نسلك، كرسي مملكته، إلى الأبد.",
+      reveal: "الله وعد داود إن نسله هيفضل، وإن من نسله هييجي ملك يثبّت الله عرشه ومُلكه <b>إلى الأبد</b>. الوعد ده أكبر من داود نفسه." },
+    { en: "The Stranger King", place: "قصر هيرودس",
+      story: "على باب القصر ملك قاعد على العرش بالفعل. لابس تاج، وعنده جيش، ومعاه اعتراف روما. بس الدليل بيقول إن فيه حاجة غلط في نسبه.",
+      clue: "اقرأوا <span class='ref'>لوقا 1: 5</span> وشوفوا اسم الملك اللي كان حاكم اليهودية وقتها. دوروا على خلفيته: عيلته من أصل أدومي، وأدوم هو عيسو، مش يهوذا.",
+      task: "فرّقوا بين الحاكم اللي قاعد على العرش، والملك اللي النبوة بتتكلم عنه.",
+      hint: "هو اتعيّن ملك من مجلس الشيوخ الروماني.",
+      reveal: "<b>هيرودس الكبير</b>: ملك من أصل أدومي، حاكم بتعيين روما. عنده التاج، لكن مش من يهوذا ولا من بيت داود. يبقى مش هو صاحب الوعد." },
+    { en: "The Sign of His Coming", place: "طريق بيت لحم",
+      story: "جه أمر من روما: كل واحد يتسجّل في مدينة أهله. وفي الطريق، راجل وست حامل ماشيين ناحية الجنوب، ومن غير ما يقصدوا بيمشوا على خريطة النبوة.",
+      clue: "اقرأوا <span class='ref'>لوقا 2: 1–7</span>. مين الإمبراطور؟ وليه يوسف راح بيت لحم؟ بعدها اقرأوا <span class='ref'>ميخا 5: 2</span> وشوفوا إيه اللي اتقال عن المدينة دي.",
+      task: "اكتشفوا ليه بيت لحم مهمة، وإزاي بتربط يسوع بمدينة داود.",
+      hint: "يوسف كان من بيت داود، ومدينة داود هي بيت لحم.",
+      reveal: "الإحصاء في عهد أغسطس قيصر خلّى يوسف ومريم يروحوا <b>بيت لحم</b>، ومن هناك اتولد يسوع. العلامة اتحققت في مدينة داود." },
+    { en: "The True King", place: "عرش التاج",
+      story: "القاعة الأخيرة. التاج على المخدّة، والسؤال لسه مفتوح: ملك إيه؟ وحكمه إيه؟ الكلمتين الأخيرين هما اللي هيفتحوا الصندوق.",
+      clue: "اقرأوا <span class='ref'>لوقا 1: 32–33</span>، الكلام اللي قاله الملاك لمريم عن الطفل. بعدها اقرأوا <span class='ref'>يوحنا 18: 36</span>، رد يسوع قدام بيلاطس عن مملكته.",
+      task: "اربطوا بين وعد داود وكلام الملاك، وافهموا طبيعة المملكة اللي بيتكلم عنها يسوع.",
+      hint: "اسألوا نفسكم: الملك ده عرشه أرضي مؤقت، ولا أبدي؟",
+      reveal: "الصندوق اتفتح. التاج جاهز يتكشف." }
+  ];
+
+  var KEY = "lostcrown.progress.v1";
+  var progress = 0, selected = 0, view = "stage", hintOpen = false, justSolved = false, resetArmed = false;
+  try { var s = parseInt(localStorage.getItem(KEY), 10); if (s >= 0 && s <= 7) progress = s; } catch (e) {}
+  selected = Math.min(progress, 6);
+  if (progress === 7) { view = "crown"; }
+
+  var $ = function (id) { return document.getElementById(id); };
+  function save() { try { localStorage.setItem(KEY, String(progress)); } catch (e) {} }
+
+  /* ---------- map ---------- */
+  var PTS = [[50,305],[140,262],[68,205],[175,178],[278,222],[330,142],[245,92],[150,48]];
+  function seg(i) {
+    var p0 = PTS[Math.max(i - 1, 0)], p1 = PTS[i], p2 = PTS[i + 1], p3 = PTS[Math.min(i + 2, PTS.length - 1)];
+    var c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    var c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    return "M" + p1.join(",") + " C" + c1.map(round).join(",") + " " + c2.map(round).join(",") + " " + p2.join(",");
+  }
+  function round(n) { return Math.round(n * 10) / 10; }
+  var CROWN = "M-17,9 L-21,-12 L-9,-3 L0,-17 L9,-3 L21,-12 L17,9 Z M-17,13 H17";
+
+  function drawMap() {
+    var h = "";
+    h += '<defs><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter></defs>';
+    // decoration: hills, waves, compass
+    h += '<g fill="none" stroke="#6b5632" stroke-width="1.4" stroke-linecap="round" opacity=".55" filter="url(#rough)">';
+    h += '<path d="M205,330 l16,-24 l12,14 l14,-22 l18,32"/><path d="M300,300 l12,-18 l10,12 l11,-16 l14,22"/>';
+    h += '<path d="M14,40 q12,-9 24,0 t24,0 t24,0"/><path d="M20,58 q12,-9 24,0 t24,0"/><path d="M300,336 q9,-7 18,0 t18,0 t18,0"/>';
+    h += '<path d="M20,120 l7,-12 l7,12 M30,134 l7,-12 l7,12 M12,142 l7,-12 l7,12"/>';
+    h += '</g>';
+    h += '<g transform="translate(352 52)" opacity=".7" stroke="#36260f" fill="none"><circle r="22" stroke-width="1.2"/><path d="M0,-30 L5,0 L0,30 L-5,0 Z" fill="#9b2d20" stroke="none"/><path d="M-30,0 L0,-4 L30,0 L0,4 Z" fill="#36260f" stroke="none" opacity=".6"/><text y="-34" text-anchor="middle" font-family="Cinzel, serif" font-size="11" fill="#36260f" stroke="none">N</text></g>';
+    // trail
+    for (var i = 0; i < 7; i++) {
+      var open = progress > i;
+      h += '<path d="' + seg(i) + '" fill="none" stroke="' + (open ? "#9b2d20" : "#6b5632") + '" stroke-width="' + (open ? 3.2 : 2) + '" stroke-dasharray="' + (open ? "2 7" : "3 8") + '" stroke-linecap="round" opacity="' + (open ? 1 : .55) + '"/>';
+    }
+    // stage nodes
+    for (var k = 0; k < 7; k++) {
+      var st = k < progress ? "done" : (k === progress ? "now" : "locked");
+      var x = PTS[k][0], y = PTS[k][1];
+      var label = "المحطة " + (k + 1) + (st === "done" ? " مفتوحة" : st === "now" ? " الحالية" : " مقفولة");
+      h += '<g class="node ' + st + '" data-i="' + k + '" transform="translate(' + x + ' ' + y + ')" tabindex="' + (st === "locked" ? -1 : 0) + '" role="button" aria-label="' + label + '"' + (k === selected && view === "stage" ? ' aria-current="true"' : '') + '>';
+      if (st === "now") h += '<circle class="pulse" r="17" fill="#9b2d20" opacity=".5"/>';
+      h += '<circle class="ring" r="17" fill="' + (st === "done" ? "#c8932e" : st === "now" ? "#9b2d20" : "#d8c48f") + '" stroke="' + (k === selected && view === "stage" ? "#36260f" : "#36260f") + '" stroke-width="' + (k === selected && view === "stage" ? 3.2 : 1.6) + '"' + (st === "locked" ? ' stroke-dasharray="3 3"' : '') + '/>';
+      if (st === "done") h += '<path d="M-7,0 l5,6 l10,-12" fill="none" stroke="#2a1b04" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
+      else h += '<text y="6" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="17" fill="' + (st === "now" ? "#fff" : "#6b5632") + '">' + (k + 1) + '</text>';
+      h += '</g>';
+    }
+    // crown node
+    var lit = progress === 7;
+    h += '<g class="node ' + (lit ? "done" : "locked") + '" data-i="7" transform="translate(' + PTS[7][0] + ' ' + PTS[7][1] + ')" tabindex="' + (lit ? 0 : -1) + '" role="button" aria-label="' + (lit ? "التاج" : "التاج مقفول") + '">';
+    if (lit) h += '<circle class="pulse" r="28" fill="#f0c869" opacity=".6"/>';
+    h += '<circle class="ring" r="28" fill="' + (lit ? "#f0c869" : "#d8c48f") + '" stroke="#36260f" stroke-width="' + (lit ? 3 : 1.6) + '"' + (lit ? '' : ' stroke-dasharray="3 3"') + '/>';
+    h += '<path d="' + CROWN + '" fill="' + (lit ? "#9b2d20" : "none") + '" stroke="' + (lit ? "#36260f" : "#6b5632") + '" stroke-width="2.4" stroke-linejoin="round" opacity="' + (lit ? 1 : .7) + '"/>';
+    h += '</g>';
+    $("mapsvg").innerHTML = h;
+    $("mapcap").textContent = view === "crown" ? "التاج" : STAGES[selected].place;
+    $("count").textContent = progress + " / 7";
+    $("barfill").style.width = (progress / 7 * 100) + "%";
+  }
+
+  /* ---------- hashing ---------- */
+  function sha256(str) {
+    var data = new TextEncoder().encode(str);
+    return crypto.subtle.digest("SHA-256", data).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    });
+  }
+
+  /* ---------- panel ---------- */
+  function drawPanel() {
+    var p = $("panel");
+    if (view === "crown") { p.innerHTML = crownHTML(); bindCrown(); return; }
+    var s = STAGES[selected], n = selected + 1, done = selected < progress, h = "";
+    h += '<div class="tag"><span class="stg">Stage ' + n + '</span><span>' + s.place + '</span><span class="state ' + (done ? "done" : "now") + '">' + (done ? "مفتوحة" : "المحطة الحالية") + '</span></div>';
+    h += '<h2>' + s.en + '</h2>';
+    h += '<div class="sec"><h3>الحكاية</h3><p>' + s.story + '</p></div>';
+    h += '<div class="sec"><h3>الدليل</h3><p>' + s.clue + '</p>';
+    if (s.riddle) h += '<div class="riddle">' + s.riddle.map(function (r) { return "<span>" + r + "</span>"; }).join("") + '</div>';
+    h += '</div>';
+    h += '<div class="sec"><h3>المطلوب</h3><p>' + s.task + '</p></div>';
+    if (!done) {
+      h += '<button class="hintbtn" id="hintbtn" type="button" aria-expanded="' + hintOpen + '">' + (hintOpen ? "إخفاء التلميح" : "محتاجين تلميح؟") + '</button>';
+      if (hintOpen) h += '<div class="hint">' + s.hint + '</div>';
+      h += '<form class="lock" id="lockform" autocomplete="off"><label for="c0">كود المحطة (6 أرقام)</label><div class="cells" id="cells">';
+      for (var i = 0; i < 6; i++) h += '<input id="c' + i + '" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="الرقم ' + (i + 1) + '" autocomplete="off">';
+      h += '</div><div class="row"><button class="seal" type="submit">افتحوا المحطة</button><span class="msg" id="msg" role="status"></span></div>';
+      h += '<p class="note">الكود بيكون مع صندوق المحطة أو مع المنظّم بعد ما تتأكدوا من إجابتكم.</p></form>';
+    } else {
+      h += '<div class="reveal"><h3>' + (justSolved ? "المحطة اتفتحت!" : "اللي اكتشفتوه") + '</h3><p>' + s.reveal + '</p></div>';
+      h += '<div class="row">';
+      if (selected === 6) h += '<button class="seal gold" id="tocrown" type="button">اكشفوا التاج</button>';
+      else if (selected + 1 === progress) h += '<button class="seal gold" id="nextbtn" type="button">كمّلوا للمحطة ' + (selected + 2) + '</button>';
+      h += '</div>';
+    }
+    p.innerHTML = h;
+    bindStage();
+  }
+
+  function bindStage() {
+    var hb = $("hintbtn");
+    if (hb) hb.onclick = function () { hintOpen = !hintOpen; drawPanel(); };
+    var nb = $("nextbtn");
+    if (nb) nb.onclick = function () { justSolved = false; hintOpen = false; selected = progress; render(); focusPanel(); };
+    var tc = $("tocrown");
+    if (tc) tc.onclick = function () { view = "crown"; render(); focusPanel(); };
+    var f = $("lockform");
+    if (!f) return;
+    var cells = [].slice.call(document.querySelectorAll("#cells input"));
+    cells.forEach(function (c, i) {
+      c.addEventListener("input", function () {
+        c.value = c.value.replace(/\D/g, "").slice(-1);
+        if (c.value && i < 5) cells[i + 1].focus();
+        if (cells.every(function (x) { return x.value; })) check();
+      });
+      c.addEventListener("keydown", function (e) {
+        if (e.key === "Backspace" && !c.value && i > 0) { cells[i - 1].focus(); cells[i - 1].value = ""; e.preventDefault(); }
+        if (e.key === "ArrowLeft" && i < 5) cells[i + 1].focus();
+        if (e.key === "ArrowRight" && i > 0) cells[i - 1].focus();
+      });
+      c.addEventListener("paste", function (e) {
+        var t = ((e.clipboardData || window.clipboardData).getData("text") || "").replace(/\D/g, "").slice(0, 6);
+        if (!t) return;
+        e.preventDefault();
+        t.split("").forEach(function (d, j) { cells[j].value = d; });
+        cells[Math.min(t.length, 5)].focus();
+        if (t.length === 6) check();
+      });
+    });
+    f.addEventListener("submit", function (e) { e.preventDefault(); check(); });
+    function check() {
+      var code = cells.map(function (c) { return c.value; }).join("");
+      var msg = $("msg");
+      if (code.length < 6) { msg.textContent = "اكتبوا الكود كامل: 6 أرقام."; return; }
+      if (!(window.crypto && crypto.subtle)) { msg.textContent = "المتصفح ده مش قادر يتحقق من الكود. افتحوا اللعبة من متصفح تاني."; return; }
+      var stage = selected + 1;
+      sha256("lostcrown:" + stage + ":" + code).then(function (hx) {
+        if (hx === HASHES[selected]) {
+          progress = Math.max(progress, stage); save(); justSolved = true; hintOpen = false;
+          render(); focusPanel();
+        } else {
+          var box = $("cells"); msg.textContent = "الكود غلط. راجعوا الدليل وجرّبوا تاني.";
+          box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+          cells.forEach(function (c) { c.value = ""; }); cells[0].focus();
+        }
+      });
+    }
+  }
+
+  function crownHTML() {
+    return '<div class="crown">' +
+      '<svg viewBox="-30 -30 60 50" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d77f"/><stop offset="1" stop-color="#b9801f"/></linearGradient></defs>' +
+      '<path d="M-20,10 L-25,-14 L-11,-4 L0,-21 L11,-4 L25,-14 L20,10 Z" fill="url(#g)" stroke="#5b3b0c" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<rect x="-20" y="10" width="40" height="5" rx="1" fill="#b9801f" stroke="#5b3b0c" stroke-width="1.2"/>' +
+      '<circle cx="-25" cy="-15" r="2.4" fill="#9b2d20"/><circle cx="0" cy="-22" r="2.8" fill="#9b2d20"/><circle cx="25" cy="-15" r="2.4" fill="#9b2d20"/><circle cx="0" cy="3" r="3" fill="#9b2d20"/></svg>' +
+      '<div class="tag" style="justify-content:center"><span class="stg">الكشف الأخير</span></div>' +
+      '<h2>الملك الموعود هو يسوع</h2>' +
+      '<div class="chain"><b>يهوذا</b><span>←</span><b>داود</b><span>←</span><b>بيت لحم</b><span>←</span><b>يسوع</b></div>' +
+      '<p>الوعد اللي بدأ مع يهوذا واتأكد مع داود اتحقق في يسوع: عرشه أبدي حسب <span class="ref">لوقا 1: 32–33</span>، ومملكته مش من هذا العالم حسب <span class="ref">يوحنا 18: 36</span>. يعني هو مش ملك سياسي أرضي مؤقت. هو الملك اللي كان التاج ضايع من أجله.</p>' +
+      '<div class="row" style="justify-content:center"><button class="seal gold" id="back" type="button">راجعوا رحلتكم على الخريطة</button></div></div>';
+  }
+  function bindCrown() {
+    var b = $("back");
+    if (b) b.onclick = function () { view = "stage"; selected = 6; render(); };
+  }
+
+  function focusPanel() { var p = $("panel"); p.setAttribute("tabindex", "-1"); try { p.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+
+  function render() { drawMap(); drawPanel(); }
+
+  /* map interaction */
+  $("mapsvg").addEventListener("click", function (e) {
+    var g = e.target.closest(".node"); if (!g) return; pick(+g.dataset.i);
+  });
+  $("mapsvg").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var g = e.target.closest(".node"); if (!g) return; e.preventDefault(); pick(+g.dataset.i);
+  });
+  function pick(i) {
+    if (i === 7) { if (progress === 7) { view = "crown"; render(); } return; }
+    if (i > progress) return;
+    view = "stage"; selected = i; hintOpen = false; justSolved = false; render();
+    if (window.innerWidth < 900) focusPanel();
+  }
+
+  $("reset").addEventListener("click", function () {
+    var b = $("reset");
+    if (!resetArmed) { resetArmed = true; b.textContent = "اضغطوا تاني للتأكيد: هيتمسح التقدم كله"; setTimeout(function () { resetArmed = false; b.textContent = "ابدأوا الرحلة من الأول"; }, 4000); return; }
+    resetArmed = false; progress = 0; selected = 0; view = "stage"; hintOpen = false; justSolved = false; save();
+    b.textContent = "ابدأوا الرحلة من الأول"; render(); window.scrollTo(0, 0);
+  });
+
+  render();
+})();
+</script>
+
+</body></html>
